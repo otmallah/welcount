@@ -84,3 +84,40 @@ tests/                 database, business rules, concurrency and API tests
 - When settling a card payment, the reference field suggests the open pending payments and
   fills in their label and amount.
 - A refused or invalid transaction shows the API's message under the form.
+
+## What I left out
+
+- No pagination on the transaction list.
+- A settlement that arrives *before* its pending message is refused, not queued.
+- References are case-sensitive (`c1` and `C1` are two different payments).
+
+## What I would do next
+
+- Move to PostgreSQL + SQLAlchemy + Alembic migrations, using `SELECT … FOR UPDATE` on
+  the account row to serialize payments instead of SQLite's database-wide lock.
+- Store the balances on the account row (updated in the same transaction) once the
+  history grows, with a periodic check against the sum of the transactions.
+- Return a `409 Conflict` when a reference is reused with a different amount (today it is
+  treated as a retry and the first transaction is returned).
+- Alert the newcomer when a settlement takes the account below zero (see `DECISIONS.md`).
+- Add authentication, multiple accounts and pagination.
+
+## Use of AI
+
+I used Claude Code to write the code. I gave it what to build and how:
+
+- the rules to follow: keep it simple, write tests first, clean structure;
+- the architecture: FastAPI with separate layers (routes, validation, business rules, database);
+- the database design: two tables, amounts in cents, a computed balance, and constraints
+  in the database (`UNIQUE (reference, type)`, `CHECK`, foreign key);
+- the ACID transactions: the check-then-insert must be atomic, with the write lock taken
+  before reading the balance (`BEGIN IMMEDIATE`), and a single read transaction for the account.
+
+Claude Code then wrote the code, tests and screen following these choices, step by step.
+
+How I checked the result:
+
+- Test-first: each test was written and seen failing before the code that makes it pass.
+- I read the code, can explain every line, and changed what I did not agree with.
+- I ran the app and went through the flows from the brief by hand in the browser: money in,
+  pending, settled, a refused payment, a duplicate and a settlement above the available balance.
