@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welcount account</title>
+  <style>
+    :root {
+      --bg: #f1f2f4;
+      --card: #ffffff;
+      --text: #16181d;
+      --muted: #6b7280;
+      --line: #eceef1;
+      --green: #12a150;
+      --green-soft: #e3f6ea;
+      --amber: #b7791f;
+      --amber-soft: #fdf3dc;
+      --red: #d93b30;
+      --red-soft: #fdeceb;
+      --blue: #2f6bff;
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+    .logo { width: 32px; height: 32px; border-radius: 10px; background: var(--text); color: #fff; display: grid; place-items: center; font-weight: 700; }
+    header span { font-weight: 600; }
+    h1 { font-size: 40px; font-weight: 400; letter-spacing: -0.02em; margin: 0 0 20px; }
+    h2 { font-size: 20px; font-weight: 500; margin: 0; }
+
+    .card { background: var(--card); border-radius: var(--radius); padding: 22px 24px; margin-bottom: 16px; }
+    .card-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 18px; }
+    .card-head small { color: var(--muted); }
+
+    /* Figures */
+    .figures { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .figure p { margin: 0 0 4px; color: var(--muted); }
+    .figure strong { font-size: 32px; font-weight: 600; letter-spacing: -0.01em; }
+    .negative { color: var(--red); }
+    .positive { color: var(--green); }
+
+    /* Available vs held bar */
+    .bar { position: relative; height: 34px; border-radius: 8px; margin-top: 20px; overflow: hidden;
+           background: repeating-linear-gradient(135deg, #e4e6ea 0 6px, #f4f5f7 6px 12px); }
+    .bar-fill { height: 100%; background: var(--blue); border-radius: 8px; transition: width .3s; }
+    .bar-legend { display: flex; justify-content: space-between; margin-top: 8px; color: var(--muted); font-size: 13px; }
+
+    /* Transaction history */
+    .day { display: flex; justify-content: space-between; background: #f6f7f9; color: var(--muted);
+           font-size: 13px; padding: 6px 12px; border-radius: 8px; margin: 12px -8px 4px; }
+    .row { display: grid; grid-template-columns: 40px 1fr auto 120px 92px; align-items: center; gap: 14px;
+           padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .row:last-child { border-bottom: 0; }
+    .avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; }
+    .avatar.transfer { background: var(--blue); }
+    .avatar.card-payment { background: var(--text); }
+    .who small { display: block; color: var(--muted); font-size: 13px; }
+    .pill { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 13px; white-space: nowrap; }
+    .amount { text-align: right; font-weight: 600; }
+    .status { text-align: center; border-radius: 999px; padding: 4px 0; font-size: 13px; font-weight: 600; }
+    .status.done { background: var(--green-soft); color: var(--green); }
+    .status.pending { background: var(--amber-soft); color: var(--amber); }
+    .status.released { background: #f1f2f4; color: var(--muted); }
+    .row.pending .who, .row.pending .amount { font-style: italic; color: var(--amber); }
+    .row.released .amount { color: var(--muted); text-decoration: line-through; font-weight: 400; }
+    .empty { color: var(--muted); text-align: center; padding: 24px 0; }
+
+    /* Form */
+    form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    label { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+    input, select { font: inherit; color: var(--text); padding: 10px 12px; border: 1px solid #dcdfe4; border-radius: 10px; background: #fff; }
+    input:focus, select:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
+    button { grid-column: 1 / -1; font: inherit; font-weight: 600; padding: 12px; border: 0; border-radius: 12px;
+             background: var(--text); color: #fff; cursor: pointer; }
+    button:hover { opacity: .9; }
+    .error { grid-column: 1 / -1; margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--red-soft); color: var(--red); }
+
+    @media (max-width: 640px) {
+      h1 { font-size: 30px; }
+      .figures, form { grid-template-columns: 1fr; }
+      .row { grid-template-columns: 40px 1fr auto; }
+      .row .pill { display: none; }
+      .row .status { grid-column: 2 / -1; justify-self: start; padding: 2px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header><div class="logo">W</div><span>Welcount</span></header>
+    <h1>My account</h1>
+
+    <section class="card">
+      <div class="figures">
+        <div class="figure"><p>Balance</p><strong id="balance">…</strong></div>
+        <div class="figure"><p>Available balance</p><strong id="available">…</strong></div>
+      </div>
+      <div class="bar"><div class="bar-fill" id="bar-fill" style="width: 0"></div></div>
+      <div class="bar-legend">
+        <span id="bar-available"></span>
+        <span id="bar-held"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Transaction history</h2><small id="count"></small></div>
+      <div id="transactions"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Add a transaction</h2></div>
+      <form id="form">
+        <label>Amount in € (negative for money out)<input name="amount" type="number" step="0.01" placeholder="-50.00" required></label>
+        <label>Label<input name="label" placeholder="Carrefour" required></label>
+        <label>Reference<input name="reference" placeholder="C1" autocomplete="off" required></label>
+        <datalist id="pending-refs"></datalist>
+        <label>Type
+          <select name="type">
+            <option value="transfer">Transfer</option>
+            <option value="card_pending">Card payment: pending</option>
+            <option value="card_settled">Card payment: settled</option>
+          </select>
+        </label>
+        <button type="submit">Add transaction</button>
+        <p id="error" class="error" hidden></p>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
+    const TYPE_LABELS = { transfer: "Transfer", card_pending: "Card", card_settled: "Card" };
+
+    function formatCents(cents) {
+      return euros.format(cents / 100);
+    }
+
+    function el(tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined) element.textContent = text; // textContent, never innerHTML: no XSS
+      return element;
+    }
+
+    function showAmount(element, cents) {
+      element.textContent = formatCents(cents);
+      element.classList.toggle("negative", cents < 0);
+    }
+
+    // A pending payment whose reference has been settled no longer blocks money.
+    function statusOf(t, settledRefs) {
+      if (t.type === "card_pending") {
+        return settledRefs.has(t.reference) ? ["released", "Released"] : ["pending", "Pending"];
+      }
+      return ["done", t.type === "card_settled" ? "Settled" : "Done"];
+    }
+
+    function transactionRow(t, settledRefs) {
+      const [status, statusText] = statusOf(t, settledRefs);
+      const row = el("div", `row ${status}`);
+
+      const avatar = el("div", `avatar ${t.type === "transfer" ? "transfer" : "card-payment"}`, t.label.charAt(0).toUpperCase());
+
+      const who = el("div", "who", t.label);
+      const time = new Date(t.received_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      who.append(el("small", null, `${time} · ${t.reference}`));
+
+      const amount = el("div", "amount", formatCents(t.amount_cents));
+      if (status === "done" && t.amount_cents > 0) amount.classList.add("positive");
+
+      row.append(avatar, who, el("span", "pill", TYPE_LABELS[t.type]), amount, el("span", `status ${status}`, statusText));
+      return row;
+    }
+
+    function dayLabel(date) {
+      const today = new Date();
+      const yesterday = new Date(today);
+      yesterday.setDate(today.getDate() - 1);
+      if (date.toDateString() === today.toDateString()) return "Today";
+      if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+      return date.toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" });
+    }
+
+    function renderTransactions(transactions) {
+      const container = document.getElementById("transactions");
+      document.getElementById("count").textContent =
+        `${transactions.length} transaction${transactions.length === 1 ? "" : "s"}`;
+
+      if (transactions.length === 0) {
+        container.replaceChildren(el("p", "empty", "No transactions yet."));
+        return;
+      }
+
+      const settledRefs = new Set(transactions.filter((t) => t.type === "card_settled").map((t) => t.reference));
+
+      // Transactions arrive newest first: group consecutive ones by day.
+      const groups = new Map();
+      for (const t of transactions) {
+        const label = dayLabel(new Date(t.received_at));
+        if (!groups.has(label)) groups.set(label, []);
+        groups.get(label).push(t);
+      }
+
+      const nodes = [];
+      for (const [label, items] of groups) {
+        const day = el("div", "day");
+        day.append(el("span", null, label), el("span", null, `${items.length} transaction${items.length === 1 ? "" : "s"}`));
+        nodes.push(day, ...items.map((t) => transactionRow(t, settledRefs)));
+      }
+      container.replaceChildren(...nodes);
+    }
+
+    function renderFigures(account) {
+      showAmount(document.getElementById("balance"), account.balance_cents);
+      showAmount(document.getElementById("available"), account.available_cents);
+
+      const held = account.balance_cents - account.available_cents;
+      const share = account.balance_cents > 0 ? Math.max(0, account.available_cents) / account.balance_cents : 0;
+      document.getElementById("bar-fill").style.width = `${Math.round(share * 100)}%`;
+      document.getElementById("bar-available").textContent = `${formatCents(account.available_cents)} available`;
+      document.getElementById("bar-held").textContent =
+        held > 0 ? `${formatCents(held)} held by pending card payments` : "Nothing held";
+    }
+
+    // Card payments still waiting for their settlement, by reference.
+    let openPending = new Map();
+
+    function renderPendingRefs(transactions) {
+      const settledRefs = new Set(transactions.filter((t) => t.type === "card_settled").map((t) => t.reference));
+      openPending = new Map(
+        transactions
+          .filter((t) => t.type === "card_pending" && !settledRefs.has(t.reference))
+          .map((t) => [t.reference, t])
+      );
+      document.getElementById("pending-refs").replaceChildren(
+        ...[...openPending.values()].map((t) => {
+          const option = el("option");
+          option.value = t.reference;
+          option.label = `${t.label} · ${formatCents(t.amount_cents)}`;
+          return option;
+        })
+      );
+    }
+
+    // Suggest pending references only when settling a card payment.
+    function updateReferenceSuggestions() {
+      const form = document.getElementById("form");
+      if (form.type.value === "card_settled") form.reference.setAttribute("list", "pending-refs");
+      else form.reference.removeAttribute("list");
+    }
+
+    // Picking a pending reference fills the label and the pending amount (still editable).
+    function fillFromPending() {
+      const form = document.getElementById("form");
+      const pending = openPending.get(form.reference.value);
+      if (form.type.value !== "card_settled" || !pending) return;
+      form.label.value = pending.label;
+      if (!form.amount.value) form.amount.value = (pending.amount_cents / 100).toFixed(2);
+    }
+
+    async function loadAccount() {
+      const account = await (await fetch("/account")).json();
+      renderFigures(account);
+      renderTransactions(account.transactions);
+      renderPendingRefs(account.transactions);
+    }
+
+    document.getElementById("form").type.addEventListener("change", updateReferenceSuggestions);
+    document.getElementById("form").reference.addEventListener("input", fillFromPending);
+
+    // FastAPI returns a string for refusals and a list for validation errors.
+    function errorMessage(detail) {
+      return Array.isArray(detail) ? detail.map((e) => e.msg).join(" ") : detail;
+    }
+
+    document.getElementById("form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.target;
+      const error = document.getElementById("error");
+
+      const response = await fetch("/transactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount_cents: Math.round(Number(form.amount.value) * 100),
+          label: form.label.value,
+          reference: form.reference.value,
+          type: form.type.value,
+        }),
+      });
+
+      if (response.ok) {
+        error.hidden = true;
+        form.reset();
+        updateReferenceSuggestions();
+        await loadAccount();
+      } else {
+        error.textContent = errorMessage((await response.json()).detail);
+        error.hidden = false;
+      }
+    });
+
+    loadAccount();
+  </script>
+</body>
+</html>

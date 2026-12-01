@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api import router
 from app.database import connect, get_db_path, init_db
 
 
@@ -15,6 +16,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Welcount account", lifespan=lifespan)
+app.include_router(router)
 
 
 @app.get("/health")
