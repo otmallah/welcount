@@ -12,6 +12,9 @@ htmlcov/
 .venv/
 venv/
 
+# Local database
+*.db
+
 # Environment variables
 .env
 .env.*
