@@ -2,15 +2,7 @@ import sqlite3
 
 import pytest
 
-from app.database import ACCOUNT_ID, atomic, connect, init_db
-
-
-@pytest.fixture
-def conn(tmp_path):
-    connection = connect(tmp_path / "test.db")
-    init_db(connection)
-    yield connection
-    connection.close()
+from app.database import ACCOUNT_ID, atomic, init_db
 
 
 def insert_transaction(conn, amount_cents=1000, reference="T1", type="transfer"):
